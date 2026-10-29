@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: calls
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/calls}
+    username: ${SPRING_DATASOURCE_USERNAME:calls}
+    password: ${SPRING_DATASOURCE_PASSWORD:calls}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+server:
+  error:
+    include-message: never

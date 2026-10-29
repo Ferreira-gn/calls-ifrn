@@ -1,0 +1,3 @@
+INSERT INTO setores (nome, sigla) VALUES ('Coordenação de Tecnologia da Informação','COTIC'), ('Manutenção','MANUT');
+INSERT INTO categorias (nome, descricao, setor_id) VALUES ('Computadores','Equipamentos de informática',1), ('Rede e Wi-Fi','Conectividade',1), ('Elétrica','Instalações elétricas',2), ('Projetor','Equipamentos audiovisuais',2);
+INSERT INTO usuarios (nome,email,matricula,tipo,setor_id) VALUES ('Ana Solicitante','ana@ifrn.edu.br','2026001','SOLICITANTE',NULL), ('Bruno Solicitante','bruno@ifrn.edu.br','2026002','SOLICITANTE',NULL), ('Carlos Técnico','carlos@ifrn.edu.br','2026003','TECNICO',1), ('Diana Técnica','diana@ifrn.edu.br','2026004','TECNICO',2);
