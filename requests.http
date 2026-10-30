@@ -1,0 +1,54 @@
+@baseUrl = http://localhost:8080
+
+### Setores
+POST {{baseUrl}}/setores
+Content-Type: application/json
+{"nome":"Biblioteca","sigla":"BIB"}
+GET {{baseUrl}}/setores?page=0&size=10&sort=nome,asc
+GET {{baseUrl}}/setores/1
+PUT {{baseUrl}}/setores/1
+Content-Type: application/json
+{"nome":"COTIC","sigla":"COTIC"}
+DELETE {{baseUrl}}/setores/99
+
+### Categorias
+POST {{baseUrl}}/categorias
+Content-Type: application/json
+{"nome":"Impressoras","descricao":"Falhas em impressão","setorId":1}
+GET {{baseUrl}}/categorias?nome=rede&setorId=1&page=0&size=10
+GET {{baseUrl}}/categorias/1
+GET {{baseUrl}}/setores/1/categorias?page=0&size=10
+PUT {{baseUrl}}/categorias/1
+Content-Type: application/json
+{"nome":"Rede e Wi-Fi","descricao":"Conectividade","setorId":1}
+DELETE {{baseUrl}}/categorias/99
+
+### Usuários
+POST {{baseUrl}}/usuarios
+Content-Type: application/json
+{"nome":"Novo Solicitante","email":"novo@ifrn.edu.br","matricula":"2026005","tipo":"SOLICITANTE"}
+GET {{baseUrl}}/usuarios?nome=ana&tipo=SOLICITANTE&page=0&size=10
+GET {{baseUrl}}/usuarios/1
+GET {{baseUrl}}/usuarios/1/chamados?status=ABERTO&page=0&size=10
+PUT {{baseUrl}}/usuarios/1
+Content-Type: application/json
+{"nome":"Ana Atualizada","email":"ana@ifrn.edu.br","matricula":"2026001","tipo":"SOLICITANTE"}
+
+### Chamados
+POST {{baseUrl}}/chamados
+Content-Type: application/json
+{"titulo":"Wi-Fi indisponível","descricao":"Laboratório sem conexão","local":"Lab 1","categoriaId":2,"solicitanteId":1}
+GET {{baseUrl}}/chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc
+GET {{baseUrl}}/chamados/1
+PATCH {{baseUrl}}/chamados/1/assumir
+Content-Type: application/json
+{"usuarioId":3}
+POST {{baseUrl}}/chamados/1/interacoes
+Content-Type: application/json
+{"texto":"Iniciando diagnóstico","autorId":3}
+PATCH {{baseUrl}}/chamados/1/resolver
+Content-Type: application/json
+{"usuarioId":3,"solucao":"Reiniciado o equipamento de rede"}
+PATCH {{baseUrl}}/chamados/1/cancelar
+Content-Type: application/json
+{"usuarioId":1}

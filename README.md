@@ -1,0 +1,33 @@
+# Sistema de Chamados do IFRN
+
+## Sobre o projeto
+
+Esta aplicação é uma API REST para registrar e acompanhar chamados de suporte do IFRN. Ela permite cadastrar setores, categorias e usuários, abrir chamados e controlar seu atendimento até a resolução ou cancelamento.
+
+## Problema que resolve
+
+Solicitações feitas informalmente por WhatsApp, e-mail ou presencialmente não possuem registro, prioridade, responsável ou histórico. Isso dificulta o acompanhamento e a comprovação do que foi realizado.
+
+## Como resolve
+
+A API centraliza os chamados em um banco PostgreSQL. Cada solicitação possui categoria, local, prioridade, status, solicitante e histórico de interações. Técnicos assumem chamados do próprio setor, registram o andamento e encerram o atendimento com uma solução.
+
+O projeto utiliza Java 21, Spring Boot 4, Spring Data JPA, PostgreSQL, Flyway e Docker Compose. As regras de negócio ficam na camada de Service e o banco é criado pelas migrations versionadas.
+
+## Como executar
+
+É necessário ter Docker e Docker Compose instalados. Na raiz do projeto, execute:
+
+```bash
+docker compose up --build
+```
+
+A API estará disponível em `http://localhost:8080`. O PostgreSQL será iniciado automaticamente e os dados iniciais serão inseridos pelo Flyway.
+
+Para executar os testes unitários sem subir o banco:
+
+```bash
+mvn test
+```
+
+As variáveis `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` podem ser usadas para configurar as credenciais do banco. Exemplos completos de requisições estão em [requests.http](requests.http).
