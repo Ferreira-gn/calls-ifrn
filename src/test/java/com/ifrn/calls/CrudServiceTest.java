@@ -1,0 +1,194 @@
+package com.ifrn.calls;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.ifrn.calls.api.Dto.AcaoRequest;
+import com.ifrn.calls.api.Dto.ChamadoRequest;
+import com.ifrn.calls.api.Dto.InteracaoRequest;
+import com.ifrn.calls.api.Dto.InteracaoResponse;
+import com.ifrn.calls.exception.RegraNegocioException;
+import com.ifrn.calls.model.Categoria;
+import com.ifrn.calls.model.Chamado;
+import com.ifrn.calls.model.Interacao;
+import com.ifrn.calls.model.Setor;
+import com.ifrn.calls.model.StatusChamado;
+import com.ifrn.calls.model.TipoUsuario;
+import com.ifrn.calls.model.Usuario;
+import com.ifrn.calls.repository.CategoriaRepository;
+import com.ifrn.calls.repository.ChamadoRepository;
+import com.ifrn.calls.repository.InteracaoRepository;
+import com.ifrn.calls.repository.SetorRepository;
+import com.ifrn.calls.repository.UsuarioRepository;
+import com.ifrn.calls.service.CrudService;
+
+@ExtendWith(MockitoExtension.class)
+class CrudServiceTest {
+    @Mock
+    private SetorRepository setores;
+    @Mock
+    private CategoriaRepository categorias;
+    @Mock
+    private UsuarioRepository usuarios;
+    @Mock
+    private ChamadoRepository chamados;
+    @Mock
+    private InteracaoRepository interacoes;
+
+    private CrudService service;
+    private Setor setor;
+    private Categoria categoria;
+    private Usuario solicitante;
+    private Usuario tecnico;
+    private Chamado chamado;
+
+    @BeforeEach
+    void setUp() {
+        service = new CrudService(setores, categorias, usuarios, chamados, interacoes);
+
+        setor = new Setor();
+        setor.setId(10L);
+        setor.setNome("Tecnologia");
+        setor.setSigla("COTIC");
+
+        categoria = new Categoria();
+        categoria.setId(20L);
+        categoria.setNome("Rede");
+        categoria.setSetor(setor);
+
+        solicitante = usuario(1L, "Solicitante", TipoUsuario.SOLICITANTE, null);
+        tecnico = usuario(2L, "Técnico", TipoUsuario.TECNICO, setor);
+
+        chamado = new Chamado();
+        chamado.setId(30L);
+        chamado.setTitulo("Sem internet");
+        chamado.setDescricao("Laboratório sem conexão");
+        chamado.setLocal("Lab 1");
+        chamado.setStatus(StatusChamado.ABERTO);
+        chamado.setSolicitante(solicitante);
+        chamado.setCategoria(categoria);
+    }
+
+    @Test
+    void deveAbrirChamadoComPrioridadeMediaEStatusAberto() {
+        when(usuarios.findById(1L)).thenReturn(Optional.of(solicitante));
+        when(categorias.findById(20L)).thenReturn(Optional.of(categoria));
+        when(chamados.save(any(Chamado.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.openChamado(new ChamadoRequest(
+                "Sem internet", "Laboratório sem conexão", "Lab 1", null, 20L, 1L));
+
+        assertThat(response.status()).isEqualTo(StatusChamado.ABERTO);
+        assertThat(response.prioridade()).isEqualTo(com.ifrn.calls.model.Prioridade.MEDIA);
+        assertThat(response.dataAbertura()).isNotNull();
+    }
+
+    @Test
+    void deveImpedirAberturaPorTecnico() {
+        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+
+        assertThatThrownBy(() -> service.openChamado(new ChamadoRequest(
+                "Título", "Descrição", "Lab 1", null, 20L, 2L)))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Apenas solicitantes podem abrir chamados");
+
+        verify(chamados, never()).save(any());
+    }
+
+    @Test
+    void devePermitirAtribuicaoAoTecnicoDoMesmoSetor() {
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+
+        var response = service.assignChamado(30L, 2L);
+
+        assertThat(response.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
+        assertThat(response.tecnicoId()).isEqualTo(2L);
+    }
+
+    @Test
+    void deveImpedirAtribuicaoDeTecnicoDeOutroSetor() {
+        Setor outroSetor = new Setor();
+        outroSetor.setId(99L);
+        Usuario tecnicoDeOutroSetor = usuario(3L, "Outro técnico", TipoUsuario.TECNICO, outroSetor);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(usuarios.findById(3L)).thenReturn(Optional.of(tecnicoDeOutroSetor));
+
+        assertThatThrownBy(() -> service.assignChamado(30L, 3L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Técnico não pertence ao setor da categoria");
+    }
+
+    @Test
+    void deveResolverChamadoSomenteComSolucao() {
+        chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
+        chamado.setTecnico(tecnico);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+
+        var response = service.resolveChamado(30L, new AcaoRequest(2L, "Reiniciado o roteador"));
+
+        assertThat(response.status()).isEqualTo(StatusChamado.RESOLVIDO);
+        assertThat(response.solucao()).isEqualTo("Reiniciado o roteador");
+        assertThat(response.dataFechamento()).isNotNull();
+    }
+
+    @Test
+    void deveImpedirResolucaoSemSolucao() {
+        chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
+        chamado.setTecnico(tecnico);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+
+        assertThatThrownBy(() -> service.resolveChamado(30L, new AcaoRequest(2L, " ")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Solução é obrigatória");
+    }
+
+    @Test
+    void devePermitirCancelamentoPeloSolicitanteEnquantoAberto() {
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+
+        var response = service.cancelChamado(30L, 1L);
+
+        assertThat(response.status()).isEqualTo(StatusChamado.CANCELADO);
+        assertThat(response.dataFechamento()).isNotNull();
+    }
+
+    @Test
+    void devePermitirInteracaoApenasDeParticipante() {
+        chamado.setTecnico(tecnico);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+        when(interacoes.save(any(Interacao.class))).thenAnswer(invocation -> {
+            Interacao interacao = invocation.getArgument(0);
+            interacao.setId(40L);
+            return interacao;
+        });
+
+        InteracaoResponse response = service.addInteracao(30L,
+                new InteracaoRequest("Estou verificando o equipamento", 2L));
+
+        assertThat(response.id()).isEqualTo(40L);
+        assertThat(response.autorId()).isEqualTo(2L);
+    }
+
+    private Usuario usuario(Long id, String nome, TipoUsuario tipo, Setor setor) {
+        Usuario usuario = new Usuario();
+        usuario.setId(id);
+        usuario.setNome(nome);
+        usuario.setTipo(tipo);
+        usuario.setSetor(setor);
+        return usuario;
+    }
+}

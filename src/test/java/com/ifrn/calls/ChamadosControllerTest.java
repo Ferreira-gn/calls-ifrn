@@ -1,0 +1,105 @@
+package com.ifrn.calls;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import com.ifrn.calls.api.Dto.AcaoRequest;
+import com.ifrn.calls.api.Dto.ChamadoRequest;
+import com.ifrn.calls.api.Dto.ChamadoResponse;
+import com.ifrn.calls.api.Dto.InteracaoRequest;
+import com.ifrn.calls.api.Dto.InteracaoResponse;
+import com.ifrn.calls.api.Dto.PageResponse;
+import com.ifrn.calls.controller.ChamadosController;
+import com.ifrn.calls.model.Prioridade;
+import com.ifrn.calls.model.StatusChamado;
+import com.ifrn.calls.service.CrudService;
+
+class ChamadosControllerTest {
+    private CrudService service;
+
+    private ChamadosController controller;
+    private ChamadoResponse chamado;
+
+    @BeforeEach
+    void setUp() {
+        service = Mockito.mock(CrudService.class);
+        controller = new ChamadosController(service);
+        chamado = new ChamadoResponse(1L, "Wi-Fi", "Sem conexão", "Lab 1",
+                Prioridade.MEDIA, StatusChamado.ABERTO, LocalDateTime.now(), null,
+                null, 10L, 20L, 30L, null, List.of());
+    }
+
+    @Test
+    void deveAbrirChamadoComStatus201() {
+        ChamadoRequest request = new ChamadoRequest(
+                "Wi-Fi", "Sem conexão", "Lab 1", null, 20L, 10L);
+        when(service.openChamado(request)).thenReturn(chamado);
+
+        ResponseEntity<ChamadoResponse> result = controller.abrir(request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody()).isEqualTo(chamado);
+        verify(service).openChamado(request);
+    }
+
+    @Test
+    void deveDelegarAtribuicaoDoChamado() {
+        when(service.assignChamado(1L, 2L)).thenReturn(chamado);
+
+        ChamadoResponse result = controller.assumir(1L, new AcaoRequest(2L, null));
+
+        assertThat(result).isEqualTo(chamado);
+        verify(service).assignChamado(1L, 2L);
+    }
+
+    @Test
+    void deveDelegarResolucaoDoChamado() {
+        AcaoRequest request = new AcaoRequest(2L, "Roteador reiniciado");
+        when(service.resolveChamado(1L, request)).thenReturn(chamado);
+
+        ChamadoResponse result = controller.resolver(1L, request);
+
+        assertThat(result).isEqualTo(chamado);
+        verify(service).resolveChamado(1L, request);
+    }
+
+    @Test
+    void deveRegistrarInteracaoComStatus201() {
+        InteracaoRequest request = new InteracaoRequest("Iniciando análise", 2L);
+        InteracaoResponse response = new InteracaoResponse(
+                5L, "Iniciando análise", LocalDateTime.now(), 2L, "Técnico");
+        when(service.addInteracao(1L, request)).thenReturn(response);
+
+        ResponseEntity<InteracaoResponse> result = controller.interagir(1L, request);
+
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(result.getBody()).isEqualTo(response);
+        verify(service).addInteracao(1L, request);
+    }
+
+    @Test
+    void deveListarChamadosComFiltrosEPaginacao() {
+        PageRequest pageable = PageRequest.of(0, 10);
+        PageResponse<ChamadoResponse> response = new PageResponse<>(List.of(chamado), 0, 10, 1, 1);
+        when(service.findChamados(StatusChamado.ABERTO, Prioridade.MEDIA, 30L, 20L,
+                10L, 2L, null, null, pageable)).thenReturn(response);
+
+        PageResponse<ChamadoResponse> result = controller.listar(StatusChamado.ABERTO,
+                Prioridade.MEDIA, 30L, 20L, 10L, 2L, null, null, pageable);
+
+        assertThat(result).isEqualTo(response);
+        verify(service).findChamados(StatusChamado.ABERTO, Prioridade.MEDIA, 30L, 20L,
+                10L, 2L, null, null, pageable);
+    }
+}
