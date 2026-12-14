@@ -19,23 +19,23 @@ import com.ifrn.calls.api.request.UsuarioRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.controller.CadastrosController;
 import com.ifrn.calls.model.TipoUsuario;
-import com.ifrn.calls.service.CrudService;
 import com.ifrn.calls.service.CategoriaService;
 import com.ifrn.calls.service.SetorService;
+import com.ifrn.calls.service.UsuarioService;
 
 class CadastrosControllerTest {
-    private CrudService service;
-    private CategoriaService categoriaService;
     private SetorService setorService;
+    private CategoriaService categoriaService;
+    private UsuarioService usuarioService;
 
     private CadastrosController controller;
 
     @BeforeEach
     void setUp() {
-        service = org.mockito.Mockito.mock(CrudService.class);
-        categoriaService = org.mockito.Mockito.mock(CategoriaService.class);
         setorService = org.mockito.Mockito.mock(SetorService.class);
-        controller = new CadastrosController(service, setorService, categoriaService);
+        categoriaService = org.mockito.Mockito.mock(CategoriaService.class);
+        usuarioService = org.mockito.Mockito.mock(UsuarioService.class);
+        controller = new CadastrosController(setorService, categoriaService, usuarioService);
     }
 
     @Test
@@ -48,7 +48,7 @@ class CadastrosControllerTest {
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(result.getBody()).isEqualTo(response);
-        verify(service).saveSetor(request, null);
+        verify(setorService).saveSetor(request, null);
     }
 
     @Test
@@ -62,7 +62,7 @@ class CadastrosControllerTest {
                 2L, PageRequest.of(0, 10));
 
         assertThat(result).isEqualTo(response);
-        verify(service).findCategorias(null, 2L, PageRequest.of(0, 10));
+        verify(categoriaService).findCategorias(null, 2L, PageRequest.of(0, 10));
     }
 
     @Test
@@ -71,11 +71,11 @@ class CadastrosControllerTest {
                 "Ana", "ana@ifrn.edu.br", "2026001", TipoUsuario.SOLICITANTE, null);
         UsuarioResponse response = new UsuarioResponse(
                 1L, "Ana", "ana@ifrn.edu.br", "2026001", TipoUsuario.SOLICITANTE, null);
-        when(service.saveUsuario(request, 1L)).thenReturn(response);
+        when(usuarioService.saveUsuario(request, 1L)).thenReturn(response);
 
         UsuarioResponse result = controller.atualizarUsuario(1L, request);
 
         assertThat(result).isEqualTo(response);
-        verify(service).saveUsuario(request, 1L);
+        verify(usuarioService).saveUsuario(request, 1L);
     }
 }
