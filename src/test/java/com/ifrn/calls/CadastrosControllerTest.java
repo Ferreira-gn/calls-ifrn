@@ -20,10 +20,12 @@ import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.controller.CadastrosController;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.CategoriaService;
 import com.ifrn.calls.service.SetorService;
 
 class CadastrosControllerTest {
     private CrudService service;
+    private CategoriaService categoriaService;
     private SetorService setorService;
 
     private CadastrosController controller;
@@ -31,8 +33,9 @@ class CadastrosControllerTest {
     @BeforeEach
     void setUp() {
         service = org.mockito.Mockito.mock(CrudService.class);
+        categoriaService = org.mockito.Mockito.mock(CategoriaService.class);
         setorService = org.mockito.Mockito.mock(SetorService.class);
-        controller = new CadastrosController(service, setorService);
+        controller = new CadastrosController(service, setorService, categoriaService);
     }
 
     @Test
@@ -53,7 +56,7 @@ class CadastrosControllerTest {
         PageResponse<CategoriaResponse> response = new PageResponse<>(
                 java.util.List.of(new CategoriaResponse(1L, "Rede", "Wi-Fi", 2L)),
                 0, 10, 1, 1);
-        when(service.findCategorias(null, 2L, PageRequest.of(0, 10))).thenReturn(response);
+        when(categoriaService.findCategorias(null, 2L, PageRequest.of(0, 10))).thenReturn(response);
 
         PageResponse<CategoriaResponse> result = controller.listarCategoriasDoSetor(
                 2L, PageRequest.of(0, 10));

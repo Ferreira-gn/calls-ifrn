@@ -24,17 +24,20 @@ import com.ifrn.calls.api.request.UsuarioRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.CategoriaService;
 import com.ifrn.calls.service.SetorService;
 
 @RestController
 @RequestMapping
 public class CadastrosController {
     private final CrudService service;
+    private final CategoriaService categoriaService;
     private final SetorService setorService;
 
-    public CadastrosController(CrudService service, SetorService setorService) {
+    public CadastrosController(CrudService service, SetorService setorService, CategoriaService categoriaService) {
         this.service = service;
         this.setorService = setorService;
+        this.categoriaService = categoriaService;
     }
 
     @PostMapping("/setores")
@@ -69,7 +72,7 @@ public class CadastrosController {
     public ResponseEntity<CategoriaResponse> criarCategoria(
             @Valid @RequestBody CategoriaRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.saveCategoria(request, null));
+                .body(categoriaService.saveCategoria(request, null));
     }
 
     @GetMapping("/categorias")
@@ -77,30 +80,30 @@ public class CadastrosController {
             @RequestParam(required = false) String nome,
             @RequestParam(required = false) Long setorId,
             Pageable pageable) {
-        return service.findCategorias(nome, setorId, pageable);
+        return categoriaService.findCategorias(nome, setorId, pageable);
     }
 
     @GetMapping("/categorias/{id}")
     public CategoriaResponse buscarCategoria(@PathVariable Long id) {
-        return service.findCategoria(id);
+        return categoriaService.findCategoria(id);
     }
 
     @PutMapping("/categorias/{id}")
     public CategoriaResponse atualizarCategoria(@PathVariable Long id,
                                                 @Valid @RequestBody CategoriaRequest request) {
-        return service.saveCategoria(request, id);
+        return categoriaService.saveCategoria(request, id);
     }
 
     @DeleteMapping("/categorias/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluirCategoria(@PathVariable Long id) {
-        service.deleteCategoria(id);
+        categoriaService.deleteCategoria(id);
     }
 
     @GetMapping("/setores/{id}/categorias")
     public PageResponse<CategoriaResponse> listarCategoriasDoSetor(@PathVariable Long id,
                                                                     Pageable pageable) {
-        return service.findCategorias(null, id, pageable);
+        return categoriaService.findCategorias(null, id, pageable);
     }
 
     @PostMapping("/usuarios")
