@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ifrn.calls.api.Dto.CategoriaRequest;
-import com.ifrn.calls.api.Dto.CategoriaResponse;
-import com.ifrn.calls.api.Dto.PageResponse;
-import com.ifrn.calls.api.Dto.SetorRequest;
-import com.ifrn.calls.api.Dto.SetorResponse;
-import com.ifrn.calls.api.Dto.UsuarioRequest;
-import com.ifrn.calls.api.Dto.UsuarioResponse;
+import com.ifrn.calls.api.request.CategoriaRequest;
+import com.ifrn.calls.api.response.CategoriaResponse;
+import com.ifrn.calls.api.response.PageResponse;
+import com.ifrn.calls.api.request.SetorRequest;
+import com.ifrn.calls.api.response.SetorResponse;
+import com.ifrn.calls.api.request.UsuarioRequest;
+import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.service.CrudService;
 

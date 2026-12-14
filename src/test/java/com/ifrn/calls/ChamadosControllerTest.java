@@ -14,12 +14,12 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import com.ifrn.calls.api.Dto.AcaoRequest;
-import com.ifrn.calls.api.Dto.ChamadoRequest;
-import com.ifrn.calls.api.Dto.ChamadoResponse;
-import com.ifrn.calls.api.Dto.InteracaoRequest;
-import com.ifrn.calls.api.Dto.InteracaoResponse;
-import com.ifrn.calls.api.Dto.PageResponse;
+import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.ChamadoRequest;
+import com.ifrn.calls.api.response.ChamadoResponse;
+import com.ifrn.calls.api.request.InteracaoRequest;
+import com.ifrn.calls.api.response.InteracaoResponse;
+import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.ChamadosController;
 import com.ifrn.calls.model.Prioridade;
 import com.ifrn.calls.model.StatusChamado;

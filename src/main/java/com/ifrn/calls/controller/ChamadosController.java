@@ -15,12 +15,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ifrn.calls.api.Dto.AcaoRequest;
-import com.ifrn.calls.api.Dto.ChamadoRequest;
-import com.ifrn.calls.api.Dto.ChamadoResponse;
-import com.ifrn.calls.api.Dto.InteracaoRequest;
-import com.ifrn.calls.api.Dto.InteracaoResponse;
-import com.ifrn.calls.api.Dto.PageResponse;
+import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.ChamadoRequest;
+import com.ifrn.calls.api.response.ChamadoResponse;
+import com.ifrn.calls.api.request.InteracaoRequest;
+import com.ifrn.calls.api.response.InteracaoResponse;
+import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.model.Prioridade;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.CrudService;

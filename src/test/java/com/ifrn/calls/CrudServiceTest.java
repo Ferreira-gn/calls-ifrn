@@ -15,10 +15,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.ifrn.calls.api.Dto.AcaoRequest;
-import com.ifrn.calls.api.Dto.ChamadoRequest;
-import com.ifrn.calls.api.Dto.InteracaoRequest;
-import com.ifrn.calls.api.Dto.InteracaoResponse;
+import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.ChamadoRequest;
+import com.ifrn.calls.api.request.InteracaoRequest;
+import com.ifrn.calls.api.response.InteracaoResponse;
 import com.ifrn.calls.exception.RegraNegocioException;
 import com.ifrn.calls.model.Categoria;
 import com.ifrn.calls.model.Chamado;

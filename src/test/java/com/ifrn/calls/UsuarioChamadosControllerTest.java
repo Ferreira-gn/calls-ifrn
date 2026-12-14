@@ -11,8 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageRequest;
 
-import com.ifrn.calls.api.Dto.ChamadoResponse;
-import com.ifrn.calls.api.Dto.PageResponse;
+import com.ifrn.calls.api.response.ChamadoResponse;
+import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.UsuarioChamadosController;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.CrudService;

@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ifrn.calls.api.Dto.ChamadoResponse;
-import com.ifrn.calls.api.Dto.PageResponse;
+import com.ifrn.calls.api.response.ChamadoResponse;
+import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.CrudService;
 
