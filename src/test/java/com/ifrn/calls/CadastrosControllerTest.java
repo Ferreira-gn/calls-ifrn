@@ -20,23 +20,26 @@ import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.controller.CadastrosController;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.SetorService;
 
 class CadastrosControllerTest {
     private CrudService service;
+    private SetorService setorService;
 
     private CadastrosController controller;
 
     @BeforeEach
     void setUp() {
         service = org.mockito.Mockito.mock(CrudService.class);
-        controller = new CadastrosController(service);
+        setorService = org.mockito.Mockito.mock(SetorService.class);
+        controller = new CadastrosController(service, setorService);
     }
 
     @Test
     void deveCriarSetorComStatus201() {
         SetorRequest request = new SetorRequest("Tecnologia", "COTIC");
         SetorResponse response = new SetorResponse(1L, "Tecnologia", "COTIC");
-        when(service.saveSetor(request, null)).thenReturn(response);
+        when(setorService.saveSetor(request, null)).thenReturn(response);
 
         ResponseEntity<SetorResponse> result = controller.criarSetor(request);
 

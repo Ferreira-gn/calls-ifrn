@@ -24,42 +24,45 @@ import com.ifrn.calls.api.request.UsuarioRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.SetorService;
 
 @RestController
 @RequestMapping
 public class CadastrosController {
     private final CrudService service;
+    private final SetorService setorService;
 
-    public CadastrosController(CrudService service) {
+    public CadastrosController(CrudService service, SetorService setorService) {
         this.service = service;
+        this.setorService = setorService;
     }
 
     @PostMapping("/setores")
     public ResponseEntity<SetorResponse> criarSetor(@Valid @RequestBody SetorRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.saveSetor(request, null));
+        return ResponseEntity.status(HttpStatus.CREATED).body(setorService.saveSetor(request, null));
     }
 
     @GetMapping("/setores")
     public PageResponse<SetorResponse> listarSetores(@RequestParam(required = false) String nome,
                                                      Pageable pageable) {
-        return service.findSetores(nome, pageable);
+        return setorService.findSetores(nome, pageable);
     }
 
     @GetMapping("/setores/{id}")
     public SetorResponse buscarSetor(@PathVariable Long id) {
-        return service.findSetor(id);
+        return setorService.findSetor(id);
     }
 
     @PutMapping("/setores/{id}")
     public SetorResponse atualizarSetor(@PathVariable Long id,
                                         @Valid @RequestBody SetorRequest request) {
-        return service.saveSetor(request, id);
+        return setorService.saveSetor(request, id);
     }
 
     @DeleteMapping("/setores/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluirSetor(@PathVariable Long id) {
-        service.deleteSetor(id);
+        setorService.deleteSetor(id);
     }
 
     @PostMapping("/categorias")
