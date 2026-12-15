@@ -30,14 +30,11 @@ import com.ifrn.calls.model.Usuario;
 import com.ifrn.calls.repository.CategoriaRepository;
 import com.ifrn.calls.repository.ChamadoRepository;
 import com.ifrn.calls.repository.InteracaoRepository;
-import com.ifrn.calls.repository.SetorRepository;
 import com.ifrn.calls.repository.UsuarioRepository;
-import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.ChamadoService;
 
 @ExtendWith(MockitoExtension.class)
-class CrudServiceTest {
-    @Mock
-    private SetorRepository setores;
+class ChamadoServiceTest {
     @Mock
     private CategoriaRepository categorias;
     @Mock
@@ -47,7 +44,7 @@ class CrudServiceTest {
     @Mock
     private InteracaoRepository interacoes;
 
-    private CrudService service;
+    private ChamadoService service;
     private Setor setor;
     private Categoria categoria;
     private Usuario solicitante;
@@ -56,7 +53,7 @@ class CrudServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new CrudService(setores, categorias, usuarios, chamados, interacoes);
+        service = new ChamadoService(categorias, usuarios, chamados, interacoes);
 
         setor = new Setor();
         setor.setId(10L);
@@ -111,11 +108,13 @@ class CrudServiceTest {
     void devePermitirAtribuicaoAoTecnicoDoMesmoSetor() {
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
         when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+        when(chamados.save(chamado)).thenReturn(chamado);
 
         var response = service.assignChamado(30L, 2L);
 
         assertThat(response.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
         assertThat(response.tecnicoId()).isEqualTo(2L);
+        verify(chamados).save(chamado);
     }
 
     @Test
@@ -136,12 +135,14 @@ class CrudServiceTest {
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(chamados.save(chamado)).thenReturn(chamado);
 
         var response = service.resolveChamado(30L, new AcaoRequest(2L, "Reiniciado o roteador"));
 
         assertThat(response.status()).isEqualTo(StatusChamado.RESOLVIDO);
         assertThat(response.solucao()).isEqualTo("Reiniciado o roteador");
         assertThat(response.dataFechamento()).isNotNull();
+        verify(chamados).save(chamado);
     }
 
     @Test
@@ -158,11 +159,13 @@ class CrudServiceTest {
     @Test
     void devePermitirCancelamentoPeloSolicitanteEnquantoAberto() {
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(chamados.save(chamado)).thenReturn(chamado);
 
         var response = service.cancelChamado(30L, 1L);
 
         assertThat(response.status()).isEqualTo(StatusChamado.CANCELADO);
         assertThat(response.dataFechamento()).isNotNull();
+        verify(chamados).save(chamado);
     }
 
     @Test

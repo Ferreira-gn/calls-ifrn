@@ -15,15 +15,15 @@ import com.ifrn.calls.api.response.ChamadoResponse;
 import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.UsuarioChamadosController;
 import com.ifrn.calls.model.StatusChamado;
-import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.ChamadoService;
 
 class UsuarioChamadosControllerTest {
-    private CrudService service;
+    private ChamadoService service;
     private UsuarioChamadosController controller;
 
     @BeforeEach
     void setUp() {
-        service = mock(CrudService.class);
+        service = mock(ChamadoService.class);
         controller = new UsuarioChamadosController(service);
     }
 

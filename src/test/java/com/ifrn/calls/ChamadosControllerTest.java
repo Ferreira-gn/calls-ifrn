@@ -23,17 +23,17 @@ import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.ChamadosController;
 import com.ifrn.calls.model.Prioridade;
 import com.ifrn.calls.model.StatusChamado;
-import com.ifrn.calls.service.CrudService;
+import com.ifrn.calls.service.ChamadoService;
 
 class ChamadosControllerTest {
-    private CrudService service;
+    private ChamadoService service;
 
     private ChamadosController controller;
     private ChamadoResponse chamado;
 
     @BeforeEach
     void setUp() {
-        service = Mockito.mock(CrudService.class);
+        service = Mockito.mock(ChamadoService.class);
         controller = new ChamadosController(service);
         chamado = new ChamadoResponse(1L, "Wi-Fi", "Sem conexão", "Lab 1",
                 Prioridade.MEDIA, StatusChamado.ABERTO, LocalDateTime.now(), null,
