@@ -1,6 +1,5 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.page;
 import static com.ifrn.calls.service.ServiceSupport.required;
 
 import com.ifrn.calls.api.request.AcaoRequest;
@@ -8,7 +7,6 @@ import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.response.ChamadoResponse;
 import com.ifrn.calls.api.response.InteracaoResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.exception.RegraNegocioException;
 import com.ifrn.calls.model.Chamado;
 import com.ifrn.calls.model.Interacao;
@@ -21,6 +19,7 @@ import com.ifrn.calls.repository.ChamadoRepository;
 import com.ifrn.calls.repository.InteracaoRepository;
 import com.ifrn.calls.repository.UsuarioRepository;
 import java.time.LocalDateTime;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -172,7 +171,7 @@ public class ChamadoService {
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<ChamadoResponse> findChamados(
+  public Page<ChamadoResponse> findChamados(
     StatusChamado status,
     Prioridade prioridade,
     Long setorId,
@@ -183,8 +182,7 @@ public class ChamadoService {
     LocalDateTime dataFim,
     Pageable pageable
   ) {
-    return page(
-      chamadoRepository
+    return chamadoRepository
         .findAll((root, query, cb) -> {
           var predicate = cb.conjunction();
           if (status != null) {
@@ -234,12 +232,11 @@ public class ChamadoService {
           }
           return predicate;
         }, pageable)
-        .map(this::toResponse)
-    );
+        .map(this::toResponse);
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<ChamadoResponse> findChamadosDoUsuario(
+  public Page<ChamadoResponse> findChamadosDoUsuario(
     Long id,
     StatusChamado status,
     Pageable pageable

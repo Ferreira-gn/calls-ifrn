@@ -1,16 +1,15 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.page;
 import static com.ifrn.calls.service.ServiceSupport.required;
 
 import com.ifrn.calls.api.request.UsuarioRequest;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.exception.RegraNegocioException;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.model.Usuario;
 import com.ifrn.calls.repository.SetorRepository;
 import com.ifrn.calls.repository.UsuarioRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -67,14 +66,13 @@ public class UsuarioService {
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<UsuarioResponse> findUsuarios(
+  public Page<UsuarioResponse> findUsuarios(
     String nome,
     TipoUsuario tipo,
     Long setorId,
     Pageable pageable
   ) {
-    return page(
-      usuarioRepository
+    return usuarioRepository
         .findAll((root, query, cb) -> {
           var predicate = cb.conjunction();
           if (nome != null) {
@@ -97,8 +95,7 @@ public class UsuarioService {
           }
           return predicate;
         }, pageable)
-        .map(this::toResponse)
-    );
+        .map(this::toResponse);
   }
 
   @Transactional(readOnly = true)

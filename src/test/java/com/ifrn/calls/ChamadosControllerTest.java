@@ -10,6 +10,8 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,7 +21,6 @@ import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.response.ChamadoResponse;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.response.InteracaoResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.ChamadosController;
 import com.ifrn.calls.model.Prioridade;
 import com.ifrn.calls.model.StatusChamado;
@@ -91,11 +92,11 @@ class ChamadosControllerTest {
     @Test
     void deveListarChamadosComFiltrosEPaginacao() {
         PageRequest pageable = PageRequest.of(0, 10);
-        PageResponse<ChamadoResponse> response = new PageResponse<>(List.of(chamado), 0, 10, 1, 1);
+        Page<ChamadoResponse> response = new PageImpl<>(List.of(chamado), pageable, 1);
         when(service.findChamados(StatusChamado.ABERTO, Prioridade.MEDIA, 30L, 20L,
                 10L, 2L, null, null, pageable)).thenReturn(response);
 
-        PageResponse<ChamadoResponse> result = controller.listar(StatusChamado.ABERTO,
+        Page<ChamadoResponse> result = controller.listar(StatusChamado.ABERTO,
                 Prioridade.MEDIA, 30L, 20L, 10L, 2L, null, null, pageable);
 
         assertThat(result).isEqualTo(response);

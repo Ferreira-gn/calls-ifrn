@@ -1,11 +1,9 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.page;
 import static com.ifrn.calls.service.ServiceSupport.required;
 
 import com.ifrn.calls.api.request.CategoriaRequest;
 import com.ifrn.calls.api.response.CategoriaResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.exception.RecursoNaoEncontradoException;
 import com.ifrn.calls.exception.RegraNegocioException;
 import com.ifrn.calls.model.Categoria;
@@ -13,6 +11,7 @@ import com.ifrn.calls.model.Setor;
 import com.ifrn.calls.repository.CategoriaRepository;
 import com.ifrn.calls.repository.ChamadoRepository;
 import com.ifrn.calls.repository.SetorRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,13 +53,12 @@ public class CategoriaService {
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<CategoriaResponse> findCategorias(
+  public Page<CategoriaResponse> findCategorias(
     String nome,
     Long setorId,
     Pageable pageable
   ) {
-    return page(
-      categoriaRepository
+    return categoriaRepository
         .findAll((root, query, cb) -> {
           var predicate = cb.conjunction();
           if (nome != null) {
@@ -87,8 +85,7 @@ public class CategoriaService {
             categoria.getDescricao(),
             categoria.getSetor().getId()
           )
-        )
-    );
+        );
   }
 
   @Transactional(readOnly = true)

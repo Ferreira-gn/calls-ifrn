@@ -1,9 +1,9 @@
 package com.ifrn.calls.controller;
 
 import com.ifrn.calls.api.response.ChamadoResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.ChamadoService;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,7 +22,7 @@ public class UsuarioChamadosController {
   }
 
   @GetMapping
-  public PageResponse<ChamadoResponse> listar(
+  public Page<ChamadoResponse> listar(
     @PathVariable Long id,
     @RequestParam(required = false) StatusChamado status,
     Pageable pageable

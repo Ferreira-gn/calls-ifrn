@@ -5,12 +5,12 @@ import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.response.ChamadoResponse;
 import com.ifrn.calls.api.response.InteracaoResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.model.Prioridade;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.ChamadoService;
 import jakarta.validation.Valid;
 import java.time.LocalDateTime;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -43,7 +43,7 @@ public class ChamadosController {
   }
 
   @GetMapping
-  public PageResponse<ChamadoResponse> listar(
+  public Page<ChamadoResponse> listar(
     @RequestParam(required = false) StatusChamado status,
     @RequestParam(required = false) Prioridade prioridade,
     @RequestParam(required = false) Long setorId,

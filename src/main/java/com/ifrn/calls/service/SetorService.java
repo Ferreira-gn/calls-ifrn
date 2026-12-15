@@ -1,16 +1,15 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.page;
 import static com.ifrn.calls.service.ServiceSupport.required;
 
 import com.ifrn.calls.api.request.SetorRequest;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.api.response.SetorResponse;
 import com.ifrn.calls.exception.RecursoNaoEncontradoException;
 import com.ifrn.calls.exception.RegraNegocioException;
 import com.ifrn.calls.model.Setor;
 import com.ifrn.calls.repository.CategoriaRepository;
 import com.ifrn.calls.repository.SetorRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,12 +43,11 @@ public class SetorService {
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<SetorResponse> findSetores(
+  public Page<SetorResponse> findSetores(
     String nome,
     Pageable pageable
   ) {
-    return page(
-      setorRepository
+    return setorRepository
         .findAll(
           (root, query, cb) ->
             nome == null
@@ -62,8 +60,7 @@ public class SetorService {
         )
         .map(setor ->
           new SetorResponse(setor.getId(), setor.getNome(), setor.getSigla())
-        )
-    );
+        );
   }
 
   @Transactional(readOnly = true)

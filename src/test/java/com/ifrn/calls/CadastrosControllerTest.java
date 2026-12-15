@@ -6,13 +6,14 @@ import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.ifrn.calls.api.request.CategoriaRequest;
 import com.ifrn.calls.api.response.CategoriaResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.api.request.SetorRequest;
 import com.ifrn.calls.api.response.SetorResponse;
 import com.ifrn.calls.api.request.UsuarioRequest;
@@ -53,12 +54,12 @@ class CadastrosControllerTest {
 
     @Test
     void deveListarCategoriasDoSetor() {
-        PageResponse<CategoriaResponse> response = new PageResponse<>(
+        Page<CategoriaResponse> response = new PageImpl<>(
                 java.util.List.of(new CategoriaResponse(1L, "Rede", "Wi-Fi", 2L)),
-                0, 10, 1, 1);
+                PageRequest.of(0, 10), 1);
         when(categoriaService.findCategorias(null, 2L, PageRequest.of(0, 10))).thenReturn(response);
 
-        PageResponse<CategoriaResponse> result = controller.listarCategoriasDoSetor(
+        Page<CategoriaResponse> result = controller.listarCategoriasDoSetor(
                 2L, PageRequest.of(0, 10));
 
         assertThat(result).isEqualTo(response);

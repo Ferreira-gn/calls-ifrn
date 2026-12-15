@@ -9,10 +9,11 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import com.ifrn.calls.api.response.ChamadoResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.controller.UsuarioChamadosController;
 import com.ifrn.calls.model.StatusChamado;
 import com.ifrn.calls.service.ChamadoService;
@@ -30,11 +31,11 @@ class UsuarioChamadosControllerTest {
     @Test
     void deveListarChamadosDoUsuarioComFiltroDeStatus() {
         PageRequest pageable = PageRequest.of(0, 10);
-        PageResponse<ChamadoResponse> response = new PageResponse<>(List.of(), 0, 10, 0, 0);
+        Page<ChamadoResponse> response = new PageImpl<>(List.of(), pageable, 0);
         when(service.findChamadosDoUsuario(1L, StatusChamado.ABERTO, pageable))
                 .thenReturn(response);
 
-        PageResponse<ChamadoResponse> result = controller.listar(
+        Page<ChamadoResponse> result = controller.listar(
                 1L, StatusChamado.ABERTO, pageable);
 
         assertThat(result).isEqualTo(response);

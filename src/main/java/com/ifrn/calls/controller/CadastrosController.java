@@ -4,7 +4,6 @@ import com.ifrn.calls.api.request.CategoriaRequest;
 import com.ifrn.calls.api.request.SetorRequest;
 import com.ifrn.calls.api.request.UsuarioRequest;
 import com.ifrn.calls.api.response.CategoriaResponse;
-import com.ifrn.calls.api.response.PageResponse;
 import com.ifrn.calls.api.response.SetorResponse;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.model.TipoUsuario;
@@ -12,6 +11,7 @@ import com.ifrn.calls.service.CategoriaService;
 import com.ifrn.calls.service.SetorService;
 import com.ifrn.calls.service.UsuarioService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -54,7 +54,7 @@ public class CadastrosController {
   }
 
   @GetMapping("/setores")
-  public PageResponse<SetorResponse> listarSetores(
+  public Page<SetorResponse> listarSetores(
     @RequestParam(required = false) String nome,
     Pageable pageable
   ) {
@@ -90,7 +90,7 @@ public class CadastrosController {
   }
 
   @GetMapping("/categorias")
-  public PageResponse<CategoriaResponse> listarCategorias(
+  public Page<CategoriaResponse> listarCategorias(
     @RequestParam(required = false) String nome,
     @RequestParam(required = false) Long setorId,
     Pageable pageable
@@ -118,7 +118,7 @@ public class CadastrosController {
   }
 
   @GetMapping("/setores/{id}/categorias")
-  public PageResponse<CategoriaResponse> listarCategoriasDoSetor(
+  public Page<CategoriaResponse> listarCategoriasDoSetor(
     @PathVariable Long id,
     Pageable pageable
   ) {
@@ -135,7 +135,7 @@ public class CadastrosController {
   }
 
   @GetMapping("/usuarios")
-  public PageResponse<UsuarioResponse> listarUsuarios(
+  public Page<UsuarioResponse> listarUsuarios(
     @RequestParam(required = false) String nome,
     @RequestParam(required = false) TipoUsuario tipo,
     @RequestParam(required = false) Long setorId,
