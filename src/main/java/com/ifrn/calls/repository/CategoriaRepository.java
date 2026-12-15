@@ -9,4 +9,5 @@ import com.ifrn.calls.model.Categoria;
 @Repository
 public interface CategoriaRepository extends JpaRepository<Categoria, Long>,
         JpaSpecificationExecutor<Categoria> {
+    boolean existsBySetor_Id(Long setorId);
 }

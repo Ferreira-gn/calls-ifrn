@@ -1,11 +1,10 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.required;
-
 import com.ifrn.calls.api.request.SetorRequest;
 import com.ifrn.calls.api.response.SetorResponse;
 import com.ifrn.calls.exception.RecursoNaoEncontradoException;
 import com.ifrn.calls.exception.RegraNegocioException;
+import com.ifrn.calls.mapper.SetorMapper;
 import com.ifrn.calls.model.Setor;
 import com.ifrn.calls.repository.CategoriaRepository;
 import com.ifrn.calls.repository.SetorRepository;
@@ -16,71 +15,59 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SetorService {
+    private final SetorRepository setorRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final SetorMapper setorMapper;
 
-  private final SetorRepository setorRepository;
-  private final CategoriaRepository categoriaRepository;
-
-  public SetorService(SetorRepository setorRepository, CategoriaRepository categoriaRepository) {
-    this.setorRepository = setorRepository;
-    this.categoriaRepository = categoriaRepository;
-  }
-
-  @Transactional
-  public SetorResponse saveSetor(SetorRequest request, Long id) {
-    Setor setor =
-      id == null ? new Setor() : required(setorRepository.findById(id), "Setor");
-    boolean duplicate =
-      id == null
-        ? setorRepository.existsBySiglaIgnoreCase(request.sigla())
-        : setorRepository.existsBySiglaIgnoreCaseAndIdNot(request.sigla(), id);
-    if (duplicate) {
-      throw new RegraNegocioException("Sigla já cadastrada");
+    public SetorService(SetorRepository setorRepository, CategoriaRepository categoriaRepository,
+                        SetorMapper setorMapper) {
+        this.setorRepository = setorRepository;
+        this.categoriaRepository = categoriaRepository;
+        this.setorMapper = setorMapper;
     }
-    setor.setNome(request.nome());
-    setor.setSigla(request.sigla());
-    setor = setorRepository.save(setor);
-    return new SetorResponse(setor.getId(), setor.getNome(), setor.getSigla());
-  }
 
-  @Transactional(readOnly = true)
-  public Page<SetorResponse> findSetores(
-    String nome,
-    Pageable pageable
-  ) {
-    return setorRepository
-        .findAll(
-          (root, query, cb) ->
-            nome == null
-              ? null
-              : cb.like(
-                  cb.lower(root.get("nome")),
-                  "%" + nome.toLowerCase() + "%"
-                ),
-          pageable
-        )
-        .map(setor ->
-          new SetorResponse(setor.getId(), setor.getNome(), setor.getSigla())
-        );
-  }
-
-  @Transactional(readOnly = true)
-  public SetorResponse findSetor(Long id) {
-    Setor setor = required(setorRepository.findById(id), "Setor");
-    return new SetorResponse(setor.getId(), setor.getNome(), setor.getSigla());
-  }
-
-  @Transactional
-  public void deleteSetor(Long id) {
-    if (!setorRepository.existsById(id)) {
-      throw new RecursoNaoEncontradoException("Setor não encontrado");
+    @Transactional
+    public SetorResponse saveSetor(SetorRequest request, Long id) {
+        Setor setor = id == null ? setorMapper.toEntity(request) : buscarSetor(id);
+        validarSigla(request.sigla(), id);
+        if (id != null) {
+            setorMapper.update(request, setor);
+        }
+        return setorMapper.toResponse(setorRepository.save(setor));
     }
-    if (
-      categoriaRepository.count((root, query, cb) ->
-        cb.equal(root.get("setor").get("id"), id)
-      ) > 0
-    ) {
-      throw new RegraNegocioException("Setor possui categorias vinculadas");
+
+    @Transactional(readOnly = true)
+    public Page<SetorResponse> findSetores(String nome, Pageable pageable) {
+        String termo = nome == null ? "" : nome;
+        return setorRepository.findByNomeContainingIgnoreCase(termo, pageable)
+                .map(setorMapper::toResponse);
     }
-    setorRepository.deleteById(id);
-  }
+
+    @Transactional(readOnly = true)
+    public SetorResponse findSetor(Long id) {
+        return setorMapper.toResponse(buscarSetor(id));
+    }
+
+    @Transactional
+    public void deleteSetor(Long id) {
+        Setor setor = buscarSetor(id);
+        if (categoriaRepository.existsBySetor_Id(id)) {
+            throw new RegraNegocioException("Setor possui categorias vinculadas");
+        }
+        setorRepository.delete(setor);
+    }
+
+    private Setor buscarSetor(Long id) {
+        return setorRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Setor não encontrado"));
+    }
+
+    private void validarSigla(String sigla, Long id) {
+        boolean duplicada = id == null
+                ? setorRepository.existsBySiglaIgnoreCase(sigla)
+                : setorRepository.existsBySiglaIgnoreCaseAndIdNot(sigla, id);
+        if (duplicada) {
+            throw new RegraNegocioException("Sigla já cadastrada");
+        }
+    }
 }
