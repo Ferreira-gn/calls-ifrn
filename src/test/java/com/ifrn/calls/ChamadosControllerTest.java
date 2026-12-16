@@ -3,6 +3,10 @@ package com.ifrn.calls;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,11 +17,14 @@ import org.mockito.Mockito;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.web.PageableHandlerMethodArgumentResolver;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.ifrn.calls.api.request.AcaoRequest;
 import com.ifrn.calls.api.request.ChamadoRequest;
+import com.ifrn.calls.api.request.ChamadoFiltro;
 import com.ifrn.calls.api.response.ChamadoResponse;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.response.InteracaoResponse;
@@ -92,15 +99,28 @@ class ChamadosControllerTest {
     @Test
     void deveListarChamadosComFiltrosEPaginacao() {
         PageRequest pageable = PageRequest.of(0, 10);
+        ChamadoFiltro filtro = new ChamadoFiltro(StatusChamado.ABERTO, Prioridade.MEDIA,
+                30L, 20L, 10L, 2L, null, null);
         Page<ChamadoResponse> response = new PageImpl<>(List.of(chamado), pageable, 1);
-        when(service.findChamados(StatusChamado.ABERTO, Prioridade.MEDIA, 30L, 20L,
-                10L, 2L, null, null, pageable)).thenReturn(response);
+        when(service.findChamados(filtro, pageable)).thenReturn(response);
 
-        Page<ChamadoResponse> result = controller.listar(StatusChamado.ABERTO,
-                Prioridade.MEDIA, 30L, 20L, 10L, 2L, null, null, pageable);
+        Page<ChamadoResponse> result = controller.listar(filtro, pageable);
 
         assertThat(result).isEqualTo(response);
-        verify(service).findChamados(StatusChamado.ABERTO, Prioridade.MEDIA, 30L, 20L,
-                10L, 2L, null, null, pageable);
+        verify(service).findChamados(filtro, pageable);
+    }
+
+    @Test
+    void deveVincularFiltrosDaUrlAoObjetoDeConsulta() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(controller)
+                .setCustomArgumentResolvers(new PageableHandlerMethodArgumentResolver())
+                .build();
+
+        mvc.perform(get("/chamados").param("status", "ABERTO")
+                .param("setorId", "30").param("page", "0").param("size", "10"))
+                .andExpect(status().isOk());
+
+        verify(service).findChamados(eq(new ChamadoFiltro(StatusChamado.ABERTO, null,
+                30L, null, null, null, null, null)), any(PageRequest.class));
     }
 }

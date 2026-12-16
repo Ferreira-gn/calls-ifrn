@@ -8,18 +8,25 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import com.ifrn.calls.api.request.AcaoRequest;
 import com.ifrn.calls.api.request.ChamadoRequest;
+import com.ifrn.calls.api.request.ChamadoFiltro;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.response.InteracaoResponse;
 import com.ifrn.calls.exception.RegraNegocioException;
+import com.ifrn.calls.mapper.ChamadoMapperImpl;
+import com.ifrn.calls.mapper.InteracaoMapperImpl;
 import com.ifrn.calls.model.Categoria;
 import com.ifrn.calls.model.Chamado;
 import com.ifrn.calls.model.Interacao;
@@ -53,7 +60,9 @@ class ChamadoServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChamadoService(categorias, usuarios, chamados, interacoes);
+        var interacaoMapper = new InteracaoMapperImpl();
+        service = new ChamadoService(categorias, usuarios, chamados, interacoes,
+                new ChamadoMapperImpl(interacaoMapper), interacaoMapper);
 
         setor = new Setor();
         setor.setId(10L);
@@ -157,6 +166,20 @@ class ChamadoServiceTest {
     }
 
     @Test
+    void deveImpedirResolucaoPorTecnicoDeOutroSetor() {
+        Setor outroSetor = new Setor();
+        outroSetor.setId(99L);
+        chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
+        chamado.setTecnico(usuario(2L, "Técnico", TipoUsuario.TECNICO, outroSetor));
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+
+        assertThatThrownBy(() -> service.resolveChamado(30L, new AcaoRequest(2L, "Resolvido")))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Técnico não pertence ao setor da categoria");
+        verify(chamados, never()).save(any());
+    }
+
+    @Test
     void devePermitirCancelamentoPeloSolicitanteEnquantoAberto() {
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
         when(chamados.save(chamado)).thenReturn(chamado);
@@ -184,6 +207,23 @@ class ChamadoServiceTest {
 
         assertThat(response.id()).isEqualTo(40L);
         assertThat(response.autorId()).isEqualTo(2L);
+    }
+
+    @Test
+    void devePreservarMetadadosDaPaginaAoConverterChamados() {
+        PageRequest pageable = PageRequest.of(1, 1);
+        ChamadoFiltro filtro = new ChamadoFiltro(null, null, null, null,
+                null, null, null, null);
+        when(chamados.findByFilters(filtro, pageable))
+                .thenReturn(new PageImpl<>(List.of(chamado), pageable, 3));
+
+        Page<?> result = service.findChamados(filtro, pageable);
+
+        assertThat(result.getNumber()).isEqualTo(1);
+        assertThat(result.getSize()).isEqualTo(1);
+        assertThat(result.getTotalElements()).isEqualTo(3);
+        assertThat(result.getContent()).hasSize(1);
+        verify(chamados).findByFilters(filtro, pageable);
     }
 
     private Usuario usuario(Long id, String nome, TipoUsuario tipo, Setor setor) {
