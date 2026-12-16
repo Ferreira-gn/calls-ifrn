@@ -8,12 +8,15 @@ import org.springframework.stereotype.Repository;
 
 import com.ifrn.calls.model.Usuario;
 import com.ifrn.calls.model.TipoUsuario;
+import java.util.Optional;
 
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long>,
         JpaSpecificationExecutor<Usuario> {
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+    Optional<Usuario> findByEmailIgnoreCase(String email);
+    boolean existsBySetor_Id(Long setorId);
 
     default Page<Usuario> findByFilters(String nome, TipoUsuario tipo, Long setorId, Pageable pageable) {
         return findAll((root, query, cb) -> {

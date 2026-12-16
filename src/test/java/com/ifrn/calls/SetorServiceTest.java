@@ -10,6 +10,7 @@ import com.ifrn.calls.exception.RecursoNaoEncontradoException;
 import com.ifrn.calls.mapper.SetorMapperImpl;
 import com.ifrn.calls.repository.CategoriaRepository;
 import com.ifrn.calls.repository.SetorRepository;
+import com.ifrn.calls.repository.UsuarioRepository;
 import com.ifrn.calls.service.SetorService;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ class SetorServiceTest {
     void deveInformarRecursoInexistenteAntesDeValidarSigla() {
         SetorRepository setorRepository = mock(SetorRepository.class);
         SetorService service = new SetorService(setorRepository, mock(CategoriaRepository.class),
+                mock(UsuarioRepository.class),
                 new SetorMapperImpl());
         when(setorRepository.findById(99L)).thenReturn(Optional.empty());
 
