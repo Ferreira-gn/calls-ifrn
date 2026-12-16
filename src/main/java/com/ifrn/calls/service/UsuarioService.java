@@ -1,10 +1,11 @@
 package com.ifrn.calls.service;
 
-import static com.ifrn.calls.service.ServiceSupport.required;
-
 import com.ifrn.calls.api.request.UsuarioRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
+import com.ifrn.calls.exception.RecursoNaoEncontradoException;
 import com.ifrn.calls.exception.RegraNegocioException;
+import com.ifrn.calls.mapper.UsuarioMapper;
+import com.ifrn.calls.model.Setor;
 import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.model.Usuario;
 import com.ifrn.calls.repository.SetorRepository;
@@ -16,90 +17,62 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UsuarioService {
+    private final SetorRepository setorRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final UsuarioMapper usuarioMapper;
 
-  private final SetorRepository setorRepository;
-  private final UsuarioRepository usuarioRepository;
-
-  public UsuarioService(SetorRepository setorRepository, UsuarioRepository usuarioRepository) {
-    this.setorRepository = setorRepository;
-    this.usuarioRepository = usuarioRepository;
-  }
-
-  @Transactional
-  public UsuarioResponse saveUsuario(UsuarioRequest request, Long id) {
-    boolean duplicate =
-      id == null
-        ? usuarioRepository.existsByEmailIgnoreCase(request.email())
-        : usuarioRepository.existsByEmailIgnoreCaseAndIdNot(request.email(), id);
-
-    if (duplicate) {
-      throw new RegraNegocioException("Email já cadastrado");
+    public UsuarioService(SetorRepository setorRepository, UsuarioRepository usuarioRepository,
+                          UsuarioMapper usuarioMapper) {
+        this.setorRepository = setorRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.usuarioMapper = usuarioMapper;
     }
 
-    if (request.tipo() == TipoUsuario.TECNICO && request.setorId() == null) {
-      throw new RegraNegocioException("Técnico deve pertencer a um setor");
+    @Transactional
+    public UsuarioResponse saveUsuario(UsuarioRequest request, Long id) {
+        Usuario usuario = id == null ? usuarioMapper.toEntity(request) : buscarUsuario(id);
+        validarCadastro(request, id);
+        if (id != null) {
+            usuarioMapper.update(request, usuario);
+        }
+        usuario.setSetor(buscarSetor(request.setorId()));
+        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 
-    Usuario usuario =
-      id == null ? new Usuario() : required(usuarioRepository.findById(id), "Usuário");
-    usuario.setNome(request.nome());
-    usuario.setEmail(request.email());
-    usuario.setMatricula(request.matricula());
-    usuario.setTipo(request.tipo());
-    usuario.setSetor(
-      request.setorId() == null
-        ? null
-        : required(setorRepository.findById(request.setorId()), "Setor")
-    );
-    return toResponse(usuarioRepository.save(usuario));
-  }
+    @Transactional(readOnly = true)
+    public Page<UsuarioResponse> findUsuarios(String nome, TipoUsuario tipo, Long setorId,
+                                               Pageable pageable) {
+        return usuarioRepository.findByFilters(nome, tipo, setorId, pageable)
+                .map(usuarioMapper::toResponse);
+    }
 
-  private UsuarioResponse toResponse(Usuario usuario) {
-    return new UsuarioResponse(
-      usuario.getId(),
-      usuario.getNome(),
-      usuario.getEmail(),
-      usuario.getMatricula(),
-      usuario.getTipo(),
-      usuario.getSetor() == null ? null : usuario.getSetor().getId()
-    );
-  }
+    @Transactional(readOnly = true)
+    public UsuarioResponse findUsuario(Long id) {
+        return usuarioMapper.toResponse(buscarUsuario(id));
+    }
 
-  @Transactional(readOnly = true)
-  public Page<UsuarioResponse> findUsuarios(
-    String nome,
-    TipoUsuario tipo,
-    Long setorId,
-    Pageable pageable
-  ) {
-    return usuarioRepository
-        .findAll((root, query, cb) -> {
-          var predicate = cb.conjunction();
-          if (nome != null) {
-            predicate = cb.and(
-              predicate,
-              cb.like(
-                cb.lower(root.get("nome")),
-                "%" + nome.toLowerCase() + "%"
-              )
-            );
-          }
-          if (tipo != null) {
-            predicate = cb.and(predicate, cb.equal(root.get("tipo"), tipo));
-          }
-          if (setorId != null) {
-            predicate = cb.and(
-              predicate,
-              cb.equal(root.get("setor").get("id"), setorId)
-            );
-          }
-          return predicate;
-        }, pageable)
-        .map(this::toResponse);
-  }
+    private Usuario buscarUsuario(Long id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+    }
 
-  @Transactional(readOnly = true)
-  public UsuarioResponse findUsuario(Long id) {
-    return toResponse(required(usuarioRepository.findById(id), "Usuário"));
-  }
+    private Setor buscarSetor(Long setorId) {
+        if (setorId == null) {
+            return null;
+        }
+        return setorRepository.findById(setorId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Setor não encontrado"));
+    }
+
+    private void validarCadastro(UsuarioRequest request, Long id) {
+        if (request.tipo() == TipoUsuario.TECNICO && request.setorId() == null) {
+            throw new RegraNegocioException("Técnico deve pertencer a um setor");
+        }
+        boolean emailDuplicado = id == null
+                ? usuarioRepository.existsByEmailIgnoreCase(request.email())
+                : usuarioRepository.existsByEmailIgnoreCaseAndIdNot(request.email(), id);
+        if (emailDuplicado) {
+            throw new RegraNegocioException("Email já cadastrado");
+        }
+    }
 }
