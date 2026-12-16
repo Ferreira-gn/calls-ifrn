@@ -22,7 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.SolucaoRequest;
 import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.ChamadoFiltro;
 import com.ifrn.calls.api.response.ChamadoResponse;
@@ -51,7 +51,7 @@ class ChamadosControllerTest {
     @Test
     void deveAbrirChamadoComStatus201() {
         ChamadoRequest request = new ChamadoRequest(
-                "Wi-Fi", "Sem conexão", "Lab 1", null, 20L, 10L);
+                "Wi-Fi", "Sem conexão", "Lab 1", null, 20L);
         when(service.openChamado(request)).thenReturn(chamado);
 
         ResponseEntity<ChamadoResponse> result = controller.abrir(request);
@@ -63,17 +63,17 @@ class ChamadosControllerTest {
 
     @Test
     void deveDelegarAtribuicaoDoChamado() {
-        when(service.assignChamado(1L, 2L)).thenReturn(chamado);
+        when(service.assignChamado(1L)).thenReturn(chamado);
 
-        ChamadoResponse result = controller.assumir(1L, new AcaoRequest(2L, null));
+        ChamadoResponse result = controller.assumir(1L);
 
         assertThat(result).isEqualTo(chamado);
-        verify(service).assignChamado(1L, 2L);
+        verify(service).assignChamado(1L);
     }
 
     @Test
     void deveDelegarResolucaoDoChamado() {
-        AcaoRequest request = new AcaoRequest(2L, "Roteador reiniciado");
+        SolucaoRequest request = new SolucaoRequest("Roteador reiniciado");
         when(service.resolveChamado(1L, request)).thenReturn(chamado);
 
         ChamadoResponse result = controller.resolver(1L, request);
@@ -84,7 +84,7 @@ class ChamadosControllerTest {
 
     @Test
     void deveRegistrarInteracaoComStatus201() {
-        InteracaoRequest request = new InteracaoRequest("Iniciando análise", 2L);
+        InteracaoRequest request = new InteracaoRequest("Iniciando análise");
         InteracaoResponse response = new InteracaoResponse(
                 5L, "Iniciando análise", LocalDateTime.now(), 2L, "Técnico");
         when(service.addInteracao(1L, request)).thenReturn(response);

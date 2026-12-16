@@ -22,6 +22,7 @@ public interface ChamadoMapper {
     List<ChamadoResponse> toResponseList(List<Chamado> chamados);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "versao", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "dataAbertura", ignore = true)
     @Mapping(target = "dataFechamento", ignore = true)

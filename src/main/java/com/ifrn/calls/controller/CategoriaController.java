@@ -3,6 +3,7 @@ package com.ifrn.calls.controller;
 import com.ifrn.calls.api.request.CategoriaRequest;
 import com.ifrn.calls.api.response.CategoriaResponse;
 import com.ifrn.calls.service.CategoriaService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping
+@Tag(name = "Categorias", description = "Acesso exclusivo do ADMIN")
 public class CategoriaController {
     private final CategoriaService service;
 

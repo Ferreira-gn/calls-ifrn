@@ -1,6 +1,7 @@
 package com.ifrn.calls.mapper;
 
 import com.ifrn.calls.api.request.SetorRequest;
+import com.ifrn.calls.api.request.SetorPatchRequest;
 import com.ifrn.calls.api.response.SetorResponse;
 import com.ifrn.calls.model.Setor;
 import java.util.List;
@@ -23,4 +24,8 @@ public interface SetorMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     void update(SetorRequest request, @MappingTarget Setor setor);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    void update(SetorPatchRequest request, @MappingTarget Setor setor);
 }

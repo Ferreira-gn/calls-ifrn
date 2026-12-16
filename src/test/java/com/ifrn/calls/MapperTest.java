@@ -6,7 +6,9 @@ import com.ifrn.calls.api.request.CategoriaRequest;
 import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.InteracaoRequest;
 import com.ifrn.calls.api.request.SetorRequest;
-import com.ifrn.calls.api.request.UsuarioRequest;
+import com.ifrn.calls.api.request.SetorPatchRequest;
+import com.ifrn.calls.api.request.TecnicoCadastroRequest;
+import com.ifrn.calls.api.request.TecnicoAtualizacaoRequest;
 import com.ifrn.calls.mapper.CategoriaMapperImpl;
 import com.ifrn.calls.mapper.ChamadoMapperImpl;
 import com.ifrn.calls.mapper.InteracaoMapperImpl;
@@ -17,7 +19,6 @@ import com.ifrn.calls.model.Chamado;
 import com.ifrn.calls.model.Interacao;
 import com.ifrn.calls.model.Setor;
 import com.ifrn.calls.model.StatusChamado;
-import com.ifrn.calls.model.TipoUsuario;
 import com.ifrn.calls.model.Usuario;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -42,6 +43,18 @@ class MapperTest {
     }
 
     @Test
+    void atualizacaoParcialDeSetorPreservaCamposOmitidos() {
+        Setor setor = setorMapper.toEntity(new SetorRequest("Tecnologia", "TI"));
+        setor.setId(10L);
+
+        setorMapper.update(new SetorPatchRequest(null, "COTIC"), setor);
+
+        assertThat(setor.getNome()).isEqualTo("Tecnologia");
+        assertThat(setor.getSigla()).isEqualTo("COTIC");
+        assertThat(setor.getId()).isEqualTo(10L);
+    }
+
+    @Test
     void atualizaCategoriaPreservandoRelacionamentoCarregado() {
         Setor setor = new Setor();
         setor.setId(10L);
@@ -60,18 +73,38 @@ class MapperTest {
 
     @Test
     void usuarioNaoRecebeRelacionamentoPorIdDoCliente() {
-        Usuario usuario = usuarioMapper.toEntity(new UsuarioRequest(
-                "Ana", "ana@ifrn.edu.br", "2026001", TipoUsuario.TECNICO, 10L));
+        Usuario usuario = usuarioMapper.toEntity(new TecnicoCadastroRequest(
+                "Ana", "ana@ifrn.edu.br", "2026001", 10L, "Senha@123"));
 
         assertThat(usuario.getId()).isNull();
         assertThat(usuario.getSetor()).isNull();
+        assertThat(usuario.getSenha()).isNull();
+        usuario.setSenha("hash-bcrypt-nao-expor");
         assertThat(usuarioMapper.toResponse(usuario).setorId()).isNull();
+        assertThat(usuarioMapper.toResponse(usuario).toString()).doesNotContain("hash-bcrypt-nao-expor");
+    }
+
+    @Test
+    void atualizacaoDeTecnicoPreservaSenhaTipoEIdentidade() {
+        Usuario usuario = new Usuario();
+        usuario.setId(12L);
+        usuario.setNome("Antes");
+        usuario.setEmail("antes@ifrn.edu.br");
+        usuario.setTipo(com.ifrn.calls.model.TipoUsuario.TECNICO);
+        usuario.setSenha("hash-bcrypt");
+
+        usuarioMapper.update(new TecnicoAtualizacaoRequest("Depois", "depois@ifrn.edu.br", null, 2L), usuario);
+
+        assertThat(usuario.getNome()).isEqualTo("Depois");
+        assertThat(usuario.getId()).isEqualTo(12L);
+        assertThat(usuario.getTipo()).isEqualTo(com.ifrn.calls.model.TipoUsuario.TECNICO);
+        assertThat(usuario.getSenha()).isEqualTo("hash-bcrypt");
     }
 
     @Test
     void chamadoAchataRelacionamentosEIgnoraCamposControladosPeloServidor() {
         Chamado chamado = chamadoMapper.toEntity(new ChamadoRequest(
-                "Sem rede", "Laboratório sem conexão", "Lab 1", null, 20L, 1L));
+                "Sem rede", "Laboratório sem conexão", "Lab 1", null, 20L));
         assertThat(chamado.getId()).isNull();
         assertThat(chamado.getTitulo()).isEqualTo("Sem rede");
         assertThat(chamado.getStatus()).isNull();
@@ -90,7 +123,7 @@ class MapperTest {
         chamado.setSolicitante(solicitante);
         chamado.setStatus(StatusChamado.ABERTO);
 
-        Interacao interacao = interacaoMapper.toEntity(new InteracaoRequest("Verificando", 1L));
+        Interacao interacao = interacaoMapper.toEntity(new InteracaoRequest("Verificando"));
         assertThat(interacao.getAutor()).isNull();
         assertThat(interacao.getTexto()).isEqualTo("Verificando");
         interacao.setAutor(solicitante);

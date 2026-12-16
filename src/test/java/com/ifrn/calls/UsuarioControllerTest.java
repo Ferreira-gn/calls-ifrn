@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.ifrn.calls.api.request.UsuarioRequest;
+import com.ifrn.calls.api.request.TecnicoAtualizacaoRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.controller.UsuarioController;
 import com.ifrn.calls.model.TipoUsuario;
@@ -17,15 +17,15 @@ class UsuarioControllerTest {
     void deveAtualizarUsuario() {
         UsuarioService service = mock(UsuarioService.class);
         UsuarioController controller = new UsuarioController(service);
-        UsuarioRequest request = new UsuarioRequest("Ana", "ana@ifrn.edu.br",
-                "2026001", TipoUsuario.SOLICITANTE, null);
-        UsuarioResponse response = new UsuarioResponse(1L, "Ana", "ana@ifrn.edu.br",
-                "2026001", TipoUsuario.SOLICITANTE, null);
-        when(service.saveUsuario(request, 1L)).thenReturn(response);
+        TecnicoAtualizacaoRequest request = new TecnicoAtualizacaoRequest("Carlos", "carlos@ifrn.edu.br",
+                "2026001", 10L);
+        UsuarioResponse response = new UsuarioResponse(1L, "Carlos", "carlos@ifrn.edu.br",
+                "2026001", TipoUsuario.TECNICO, 10L);
+        when(service.atualizarTecnico(1L, request)).thenReturn(response);
 
-        var result = controller.atualizar(1L, request);
+        var result = controller.atualizarTecnico(1L, request);
 
         assertThat(result).isEqualTo(response);
-        verify(service).saveUsuario(request, 1L);
+        verify(service).atualizarTecnico(1L, request);
     }
 }

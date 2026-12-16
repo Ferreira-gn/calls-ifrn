@@ -19,7 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
-import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.SolucaoRequest;
 import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.ChamadoFiltro;
 import com.ifrn.calls.api.request.InteracaoRequest;
@@ -39,6 +39,8 @@ import com.ifrn.calls.repository.ChamadoRepository;
 import com.ifrn.calls.repository.InteracaoRepository;
 import com.ifrn.calls.repository.UsuarioRepository;
 import com.ifrn.calls.service.ChamadoService;
+import com.ifrn.calls.service.CurrentUser;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 class ChamadoServiceTest {
@@ -50,6 +52,8 @@ class ChamadoServiceTest {
     private ChamadoRepository chamados;
     @Mock
     private InteracaoRepository interacoes;
+    @Mock
+    private CurrentUser currentUser;
 
     private ChamadoService service;
     private Setor setor;
@@ -62,7 +66,7 @@ class ChamadoServiceTest {
     void setUp() {
         var interacaoMapper = new InteracaoMapperImpl();
         service = new ChamadoService(categorias, usuarios, chamados, interacoes,
-                new ChamadoMapperImpl(interacaoMapper), interacaoMapper);
+                new ChamadoMapperImpl(interacaoMapper), interacaoMapper, currentUser);
 
         setor = new Setor();
         setor.setId(10L);
@@ -89,12 +93,12 @@ class ChamadoServiceTest {
 
     @Test
     void deveAbrirChamadoComPrioridadeMediaEStatusAberto() {
-        when(usuarios.findById(1L)).thenReturn(Optional.of(solicitante));
+        when(currentUser.require()).thenReturn(solicitante);
         when(categorias.findById(20L)).thenReturn(Optional.of(categoria));
         when(chamados.save(any(Chamado.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var response = service.openChamado(new ChamadoRequest(
-                "Sem internet", "Laboratório sem conexão", "Lab 1", null, 20L, 1L));
+                "Sem internet", "Laboratório sem conexão", "Lab 1", null, 20L));
 
         assertThat(response.status()).isEqualTo(StatusChamado.ABERTO);
         assertThat(response.prioridade()).isEqualTo(com.ifrn.calls.model.Prioridade.MEDIA);
@@ -103,10 +107,10 @@ class ChamadoServiceTest {
 
     @Test
     void deveImpedirAberturaPorTecnico() {
-        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+        when(currentUser.require()).thenReturn(tecnico);
 
         assertThatThrownBy(() -> service.openChamado(new ChamadoRequest(
-                "Título", "Descrição", "Lab 1", null, 20L, 2L)))
+                "Título", "Descrição", "Lab 1", null, 20L)))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Apenas solicitantes podem abrir chamados");
 
@@ -116,10 +120,10 @@ class ChamadoServiceTest {
     @Test
     void devePermitirAtribuicaoAoTecnicoDoMesmoSetor() {
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
-        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+        when(currentUser.require()).thenReturn(tecnico);
         when(chamados.save(chamado)).thenReturn(chamado);
 
-        var response = service.assignChamado(30L, 2L);
+        var response = service.assignChamado(30L);
 
         assertThat(response.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
         assertThat(response.tecnicoId()).isEqualTo(2L);
@@ -132,10 +136,10 @@ class ChamadoServiceTest {
         outroSetor.setId(99L);
         Usuario tecnicoDeOutroSetor = usuario(3L, "Outro técnico", TipoUsuario.TECNICO, outroSetor);
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
-        when(usuarios.findById(3L)).thenReturn(Optional.of(tecnicoDeOutroSetor));
+        when(currentUser.require()).thenReturn(tecnicoDeOutroSetor);
 
-        assertThatThrownBy(() -> service.assignChamado(30L, 3L))
-                .isInstanceOf(RegraNegocioException.class)
+        assertThatThrownBy(() -> service.assignChamado(30L))
+                .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Técnico não pertence ao setor da categoria");
     }
 
@@ -144,9 +148,10 @@ class ChamadoServiceTest {
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(tecnico);
         when(chamados.save(chamado)).thenReturn(chamado);
 
-        var response = service.resolveChamado(30L, new AcaoRequest(2L, "Reiniciado o roteador"));
+        var response = service.resolveChamado(30L, new SolucaoRequest("Reiniciado o roteador"));
 
         assertThat(response.status()).isEqualTo(StatusChamado.RESOLVIDO);
         assertThat(response.solucao()).isEqualTo("Reiniciado o roteador");
@@ -159,8 +164,9 @@ class ChamadoServiceTest {
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(tecnico);
 
-        assertThatThrownBy(() -> service.resolveChamado(30L, new AcaoRequest(2L, " ")))
+        assertThatThrownBy(() -> service.resolveChamado(30L, new SolucaoRequest(" ")))
                 .isInstanceOf(RegraNegocioException.class)
                 .hasMessage("Solução é obrigatória");
     }
@@ -172,9 +178,10 @@ class ChamadoServiceTest {
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(usuario(2L, "Técnico", TipoUsuario.TECNICO, outroSetor));
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(chamado.getTecnico());
 
-        assertThatThrownBy(() -> service.resolveChamado(30L, new AcaoRequest(2L, "Resolvido")))
-                .isInstanceOf(RegraNegocioException.class)
+        assertThatThrownBy(() -> service.resolveChamado(30L, new SolucaoRequest("Resolvido")))
+                .isInstanceOf(AccessDeniedException.class)
                 .hasMessage("Técnico não pertence ao setor da categoria");
         verify(chamados, never()).save(any());
     }
@@ -182,9 +189,10 @@ class ChamadoServiceTest {
     @Test
     void devePermitirCancelamentoPeloSolicitanteEnquantoAberto() {
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(solicitante);
         when(chamados.save(chamado)).thenReturn(chamado);
 
-        var response = service.cancelChamado(30L, 1L);
+        var response = service.cancelChamado(30L);
 
         assertThat(response.status()).isEqualTo(StatusChamado.CANCELADO);
         assertThat(response.dataFechamento()).isNotNull();
@@ -192,10 +200,22 @@ class ChamadoServiceTest {
     }
 
     @Test
+    void naoCancelaChamadoEmAtendimento() {
+        chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(solicitante);
+
+        assertThatThrownBy(() -> service.cancelChamado(30L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Somente chamados abertos podem ser cancelados");
+        verify(chamados, never()).save(any());
+    }
+
+    @Test
     void devePermitirInteracaoApenasDeParticipante() {
         chamado.setTecnico(tecnico);
         when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
-        when(usuarios.findById(2L)).thenReturn(Optional.of(tecnico));
+        when(currentUser.require()).thenReturn(tecnico);
         when(interacoes.save(any(Interacao.class))).thenAnswer(invocation -> {
             Interacao interacao = invocation.getArgument(0);
             interacao.setId(40L);
@@ -203,10 +223,36 @@ class ChamadoServiceTest {
         });
 
         InteracaoResponse response = service.addInteracao(30L,
-                new InteracaoRequest("Estou verificando o equipamento", 2L));
+                new InteracaoRequest("Estou verificando o equipamento"));
 
         assertThat(response.id()).isEqualTo(40L);
         assertThat(response.autorId()).isEqualTo(2L);
+    }
+
+    @Test
+    void solicitanteNaoConsultaChamadoDeOutroUsuario() {
+        Usuario outro = usuario(99L, "Outro", TipoUsuario.SOLICITANTE, null);
+        when(chamados.findById(30L)).thenReturn(Optional.of(chamado));
+        when(currentUser.require()).thenReturn(outro);
+
+        assertThatThrownBy(() -> service.findChamado(30L))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessage("Chamado não pertence ao solicitante");
+    }
+
+    @Test
+    void tecnicoListaSomenteChamadosDoProprioSetor() {
+        PageRequest pageable = PageRequest.of(0, 10);
+        ChamadoFiltro filtro = new ChamadoFiltro(StatusChamado.ABERTO, null, 10L,
+                null, null, null, null, null);
+        when(currentUser.require()).thenReturn(tecnico);
+        when(chamados.findByFilters(filtro, pageable))
+                .thenReturn(new PageImpl<>(List.of(chamado), pageable, 1));
+
+        var page = service.findDoSetor(StatusChamado.ABERTO, pageable);
+
+        assertThat(page.getContent()).hasSize(1);
+        verify(chamados).findByFilters(filtro, pageable);
     }
 
     @Test

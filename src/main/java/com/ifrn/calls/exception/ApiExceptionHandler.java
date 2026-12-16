@@ -10,6 +10,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -34,6 +38,25 @@ public class ApiExceptionHandler {
                 .body(error(409, exception.getMessage(), request));
     }
 
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Error> unauthorized(AuthenticationException exception,
+                                               HttpServletRequest request) {
+        return ResponseEntity.status(401).body(error(401, "Credenciais inválidas", request));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Error> forbidden(AccessDeniedException exception,
+                                            HttpServletRequest request) {
+        return ResponseEntity.status(403).body(error(403, "Acesso negado", request));
+    }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<Error> concurrentUpdate(ObjectOptimisticLockingFailureException exception,
+                                                    HttpServletRequest request) {
+        return ResponseEntity.status(409)
+                .body(error(409, "Chamado foi alterado por outra requisição", request));
+    }
+
     @ExceptionHandler({MethodArgumentNotValidException.class,
             MethodArgumentTypeMismatchException.class, IllegalArgumentException.class})
     public ResponseEntity<Error> badRequest(Exception exception, HttpServletRequest request) {
@@ -43,5 +66,11 @@ public class ApiExceptionHandler {
                 .collect(Collectors.joining(", "))
                 : exception.getMessage();
         return ResponseEntity.badRequest().body(error(400, message, request));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Error> invalidJson(HttpMessageNotReadableException exception,
+                                              HttpServletRequest request) {
+        return ResponseEntity.badRequest().body(error(400, "Corpo JSON inválido", request));
     }
 }

@@ -1,13 +1,14 @@
 package com.ifrn.calls.mapper;
 
-import com.ifrn.calls.api.request.UsuarioRequest;
+import com.ifrn.calls.api.request.RegistroRequest;
+import com.ifrn.calls.api.request.TecnicoCadastroRequest;
+import com.ifrn.calls.api.request.TecnicoAtualizacaoRequest;
 import com.ifrn.calls.api.response.UsuarioResponse;
 import com.ifrn.calls.model.Usuario;
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
@@ -19,13 +20,18 @@ public interface UsuarioMapper {
     @Mapping(target = "nome", source = "nome")
     @Mapping(target = "email", source = "email")
     @Mapping(target = "matricula", source = "matricula")
-    @Mapping(target = "tipo", source = "tipo")
-    Usuario toEntity(UsuarioRequest request);
+    Usuario toEntity(RegistroRequest request);
 
-    @BeanMapping(ignoreByDefault = true, nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @BeanMapping(ignoreByDefault = true)
     @Mapping(target = "nome", source = "nome")
     @Mapping(target = "email", source = "email")
     @Mapping(target = "matricula", source = "matricula")
-    @Mapping(target = "tipo", source = "tipo")
-    void update(UsuarioRequest request, @MappingTarget Usuario usuario);
+    Usuario toEntity(TecnicoCadastroRequest request);
+
+    @BeanMapping(ignoreByDefault = true)
+    @Mapping(target = "nome", source = "nome")
+    @Mapping(target = "email", source = "email")
+    @Mapping(target = "matricula", source = "matricula")
+    void update(TecnicoAtualizacaoRequest request, @MappingTarget Usuario usuario);
+
 }

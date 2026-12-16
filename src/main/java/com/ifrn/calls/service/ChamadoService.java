@@ -1,6 +1,6 @@
 package com.ifrn.calls.service;
 
-import com.ifrn.calls.api.request.AcaoRequest;
+import com.ifrn.calls.api.request.SolucaoRequest;
 import com.ifrn.calls.api.request.ChamadoFiltro;
 import com.ifrn.calls.api.request.ChamadoRequest;
 import com.ifrn.calls.api.request.InteracaoRequest;
@@ -26,6 +26,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
 @Service
 public class ChamadoService {
@@ -35,21 +36,24 @@ public class ChamadoService {
     private final InteracaoRepository interacaoRepository;
     private final ChamadoMapper chamadoMapper;
     private final InteracaoMapper interacaoMapper;
+    private final CurrentUser currentUser;
 
     public ChamadoService(CategoriaRepository categoriaRepository, UsuarioRepository usuarioRepository,
                           ChamadoRepository chamadoRepository, InteracaoRepository interacaoRepository,
-                          ChamadoMapper chamadoMapper, InteracaoMapper interacaoMapper) {
+                          ChamadoMapper chamadoMapper, InteracaoMapper interacaoMapper,
+                          CurrentUser currentUser) {
         this.categoriaRepository = categoriaRepository;
         this.usuarioRepository = usuarioRepository;
         this.chamadoRepository = chamadoRepository;
         this.interacaoRepository = interacaoRepository;
         this.chamadoMapper = chamadoMapper;
         this.interacaoMapper = interacaoMapper;
+        this.currentUser = currentUser;
     }
 
     @Transactional
     public ChamadoResponse openChamado(ChamadoRequest request) {
-        Usuario solicitante = buscarUsuario(request.solicitanteId());
+        Usuario solicitante = currentUser.require();
         if (solicitante.getTipo() != TipoUsuario.SOLICITANTE) {
             throw new RegraNegocioException("Apenas solicitantes podem abrir chamados");
         }
@@ -66,9 +70,9 @@ public class ChamadoService {
     }
 
     @Transactional
-    public ChamadoResponse assignChamado(Long id, Long usuarioId) {
+    public ChamadoResponse assignChamado(Long id) {
         Chamado chamado = buscarChamado(id);
-        Usuario tecnico = buscarUsuario(usuarioId);
+        Usuario tecnico = currentUser.require();
         validarTecnicoDoSetor(tecnico, chamado);
         if (chamado.getStatus() != StatusChamado.ABERTO) {
             throw new RegraNegocioException("Chamado não está aberto");
@@ -79,14 +83,15 @@ public class ChamadoService {
     }
 
     @Transactional
-    public ChamadoResponse resolveChamado(Long id, AcaoRequest request) {
+    public ChamadoResponse resolveChamado(Long id, SolucaoRequest request) {
         Chamado chamado = buscarChamado(id);
+        Usuario tecnico = currentUser.require();
         if (chamado.getStatus() != StatusChamado.EM_ATENDIMENTO
                 || chamado.getTecnico() == null
-                || !chamado.getTecnico().getId().equals(request.usuarioId())) {
-            throw new RegraNegocioException("Somente o técnico atribuído pode resolver");
+                || !chamado.getTecnico().getId().equals(tecnico.getId())) {
+            throw new AccessDeniedException("Somente o técnico atribuído pode resolver");
         }
-        validarTecnicoDoSetor(chamado.getTecnico(), chamado);
+        validarTecnicoDoSetor(tecnico, chamado);
         if (request.solucao() == null || request.solucao().isBlank()) {
             throw new RegraNegocioException("Solução é obrigatória");
         }
@@ -97,11 +102,15 @@ public class ChamadoService {
     }
 
     @Transactional
-    public ChamadoResponse cancelChamado(Long id, Long usuarioId) {
+    public ChamadoResponse cancelChamado(Long id) {
         Chamado chamado = buscarChamado(id);
-        if (chamado.getStatus() != StatusChamado.ABERTO
-                || !chamado.getSolicitante().getId().equals(usuarioId)) {
-            throw new RegraNegocioException("Somente o solicitante pode cancelar chamado aberto");
+        Usuario usuario = currentUser.require();
+        if (usuario.getTipo() != TipoUsuario.SOLICITANTE
+                || !chamado.getSolicitante().getId().equals(usuario.getId())) {
+            throw new AccessDeniedException("Chamado não pertence ao solicitante");
+        }
+        if (chamado.getStatus() != StatusChamado.ABERTO) {
+            throw new RegraNegocioException("Somente chamados abertos podem ser cancelados");
         }
         chamado.setStatus(StatusChamado.CANCELADO);
         chamado.setDataFechamento(LocalDateTime.now());
@@ -110,13 +119,22 @@ public class ChamadoService {
 
     @Transactional(readOnly = true)
     public ChamadoResponse findChamado(Long id) {
-        return chamadoMapper.toResponse(buscarChamado(id));
+        Chamado chamado = buscarChamado(id);
+        Usuario usuario = currentUser.require();
+        if (usuario.getTipo() == TipoUsuario.SOLICITANTE
+                && !chamado.getSolicitante().getId().equals(usuario.getId())) {
+            throw new AccessDeniedException("Chamado não pertence ao solicitante");
+        }
+        if (usuario.getTipo() == TipoUsuario.TECNICO) {
+            validarTecnicoDoSetor(usuario, chamado);
+        }
+        return chamadoMapper.toResponse(chamado);
     }
 
     @Transactional
     public InteracaoResponse addInteracao(Long id, InteracaoRequest request) {
         Chamado chamado = buscarChamado(id);
-        Usuario autor = buscarUsuario(request.autorId());
+        Usuario autor = currentUser.require();
         validarInteracao(chamado, autor);
 
         Interacao interacao = interacaoMapper.toEntity(request);
@@ -132,9 +150,30 @@ public class ChamadoService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ChamadoResponse> findMeus(StatusChamado status, Pageable pageable) {
+        Usuario usuario = currentUser.require();
+        if (usuario.getTipo() != TipoUsuario.SOLICITANTE) {
+            throw new AccessDeniedException("Acesso restrito a solicitantes");
+        }
+        return findChamados(ChamadoFiltro.doSolicitante(usuario.getId(), status), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ChamadoResponse> findDoSetor(StatusChamado status, Pageable pageable) {
+        Usuario usuario = currentUser.require();
+        if (usuario.getTipo() != TipoUsuario.TECNICO || usuario.getSetor() == null) {
+            throw new AccessDeniedException("Acesso restrito a técnicos com setor");
+        }
+        ChamadoFiltro filtro = new ChamadoFiltro(status, null, usuario.getSetor().getId(),
+                null, null, null, null, null);
+        return findChamados(filtro, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Page<ChamadoResponse> findChamadosDoUsuario(Long id, StatusChamado status, Pageable pageable) {
         Usuario usuario = buscarUsuario(id);
         ChamadoFiltro filtro = switch (usuario.getTipo()) {
+            case ADMIN -> throw new RegraNegocioException("ADMIN não é participante de chamado");
             case SOLICITANTE -> ChamadoFiltro.doSolicitante(id, status);
             case TECNICO -> ChamadoFiltro.doTecnico(id, status);
         };
@@ -159,7 +198,7 @@ public class ChamadoService {
         if (tecnico.getTipo() != TipoUsuario.TECNICO
                 || tecnico.getSetor() == null
                 || !tecnico.getSetor().getId().equals(chamado.getCategoria().getSetor().getId())) {
-            throw new RegraNegocioException("Técnico não pertence ao setor da categoria");
+            throw new AccessDeniedException("Técnico não pertence ao setor da categoria");
         }
     }
 
@@ -171,8 +210,11 @@ public class ChamadoService {
         boolean solicitante = autor.getId().equals(chamado.getSolicitante().getId());
         boolean tecnico = chamado.getTecnico() != null
                 && autor.getId().equals(chamado.getTecnico().getId());
+        if (tecnico) {
+            validarTecnicoDoSetor(autor, chamado);
+        }
         if (!solicitante && !tecnico) {
-            throw new RegraNegocioException("Usuário não participa do chamado");
+            throw new AccessDeniedException("Usuário não participa do chamado");
         }
     }
 }
