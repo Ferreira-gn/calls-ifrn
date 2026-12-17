@@ -1,54 +1,99 @@
 @baseUrl = http://localhost:8080
 
-### Setores
-POST {{baseUrl}}/setores
+### Registro público: execute uma vez para este email
+# @name registrar
+POST {{baseUrl}}/auth/registrar
 Content-Type: application/json
-{"nome":"Biblioteca","sigla":"BIB"}
-GET {{baseUrl}}/setores?page=0&size=10&sort=nome,asc
-GET {{baseUrl}}/setores/1
-PUT {{baseUrl}}/setores/1
-Content-Type: application/json
-{"nome":"COTIC","sigla":"COTIC"}
-DELETE {{baseUrl}}/setores/99
 
-### Categorias
-POST {{baseUrl}}/categorias
-Content-Type: application/json
-{"nome":"Impressoras","descricao":"Falhas em impressão","setorId":1}
-GET {{baseUrl}}/categorias?nome=rede&setorId=1&page=0&size=10
-GET {{baseUrl}}/categorias/1
-GET {{baseUrl}}/setores/1/categorias?page=0&size=10
-PUT {{baseUrl}}/categorias/1
-Content-Type: application/json
-{"nome":"Rede e Wi-Fi","descricao":"Conectividade","setorId":1}
-DELETE {{baseUrl}}/categorias/99
+{"nome":"Novo Solicitante","email":"novo@ifrn.edu.br","matricula":"2026005","senha":"Senha@123"}
 
-### Usuários
-POST {{baseUrl}}/usuarios
+### Login do solicitante registrado
+# @name loginSolicitante
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
-{"nome":"Novo Solicitante","email":"novo@ifrn.edu.br","matricula":"2026005","tipo":"SOLICITANTE"}
-GET {{baseUrl}}/usuarios?nome=ana&tipo=SOLICITANTE&page=0&size=10
-GET {{baseUrl}}/usuarios/1
-GET {{baseUrl}}/usuarios/1/chamados?status=ABERTO&page=0&size=10
-PUT {{baseUrl}}/usuarios/1
-Content-Type: application/json
-{"nome":"Ana Atualizada","email":"ana@ifrn.edu.br","matricula":"2026001","tipo":"SOLICITANTE"}
 
-### Chamados
+{"email":"novo@ifrn.edu.br","senha":"Senha@123"}
+
+### Abrir chamado no setor COTIC; identidade vem do token
+# @name abrir
 POST {{baseUrl}}/chamados
+Authorization: Bearer {{loginSolicitante.response.body.$.token}}
 Content-Type: application/json
-{"titulo":"Wi-Fi indisponível","descricao":"Laboratório sem conexão","local":"Lab 1","categoriaId":2,"solicitanteId":1}
-GET {{baseUrl}}/chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc
-GET {{baseUrl}}/chamados/1
-PATCH {{baseUrl}}/chamados/1/assumir
+
+{"titulo":"Wi-Fi indisponível","descricao":"Laboratório sem conexão","local":"Lab 1","categoriaId":2}
+
+### Meus chamados
+GET {{baseUrl}}/chamados/meus?page=0&size=10
+Authorization: Bearer {{loginSolicitante.response.body.$.token}}
+
+### Login do técnico da COTIC
+# @name loginTecnico
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
-{"usuarioId":3}
-POST {{baseUrl}}/chamados/1/interacoes
+
+{"email":"carlos@ifrn.edu.br","senha":"Usuario@123"}
+
+### Chamados do setor
+GET {{baseUrl}}/chamados/setor?status=ABERTO&page=0&size=10
+Authorization: Bearer {{loginTecnico.response.body.$.token}}
+
+### Assumir chamado
+PATCH {{baseUrl}}/chamados/{{abrir.response.body.$.id}}/assumir
+Authorization: Bearer {{loginTecnico.response.body.$.token}}
+
+### Registrar andamento
+POST {{baseUrl}}/chamados/{{abrir.response.body.$.id}}/interacoes
+Authorization: Bearer {{loginTecnico.response.body.$.token}}
 Content-Type: application/json
-{"texto":"Iniciando diagnóstico","autorId":3}
-PATCH {{baseUrl}}/chamados/1/resolver
+
+{"texto":"Iniciando diagnóstico"}
+
+### Resolver com solução
+PATCH {{baseUrl}}/chamados/{{abrir.response.body.$.id}}/resolver
+Authorization: Bearer {{loginTecnico.response.body.$.token}}
 Content-Type: application/json
-{"usuarioId":3,"solucao":"Reiniciado o equipamento de rede"}
-PATCH {{baseUrl}}/chamados/1/cancelar
+
+{"solucao":"Roteador reiniciado"}
+
+### Consulta pelo dono
+GET {{baseUrl}}/chamados/{{abrir.response.body.$.id}}
+Authorization: Bearer {{loginSolicitante.response.body.$.token}}
+
+### 401: sem token
+GET {{baseUrl}}/chamados
+
+### Login de outro solicitante
+# @name loginOutro
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
-{"usuarioId":1}
+
+{"email":"bruno@ifrn.edu.br","senha":"Usuario@123"}
+
+### 403: outro solicitante tenta consultar o chamado
+GET {{baseUrl}}/chamados/{{abrir.response.body.$.id}}
+Authorization: Bearer {{loginOutro.response.body.$.token}}
+
+### Login do ADMIN
+# @name loginAdmin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"admin@ifrn.edu.br","senha":"Admin@123"}
+
+### Listagem global do ADMIN
+GET {{baseUrl}}/chamados?page=0&size=10&sort=dataAbertura,desc
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+
+### Cadastrar técnico pelo ADMIN
+POST {{baseUrl}}/usuarios/tecnicos
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{"nome":"Novo Técnico","email":"tecnico-novo@ifrn.edu.br","matricula":"2026010","setorId":1,"senha":"Senha@123"}
+
+### Atualização parcial de setor pelo ADMIN
+PATCH {{baseUrl}}/setores/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
+Content-Type: application/json
+
+{"nome":"Coordenação de Tecnologia"}
