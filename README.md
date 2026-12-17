@@ -97,15 +97,3 @@ O DevTools reinicia a aplicação quando as classes são recompiladas. Para veri
 ```bash
 ./mvnw test
 ```
-
-O esquema é validado pelo Hibernate e criado por migrations Flyway. O controle otimista de versão impede que duas requisições atribuam ou alterem o mesmo chamado simultaneamente sem conflito.
-
-## Roteiro da entrevista
-
-1. Subir `docker compose up` e conferir as migrations no log.
-2. Registrar ou entrar como solicitante e abrir chamado na categoria `2` (COTIC).
-3. Entrar como Carlos, listar `/chamados/setor`, assumir, interagir e resolver com solução.
-4. Mostrar 401 sem token e 403 com Bruno consultando o chamado de outro solicitante ou Diana tentando assumi-lo.
-5. Localizar no código: `SecurityConfig` (JWT e perfis), `ChamadoService` (dono e setor), `UsuarioMapper` e classes geradas em `target/generated-sources/annotations`, migrations e limites `@Transactional`.
-
-Para as perguntas sobre o Projeto Integrador, prepare separadamente os trechos do seu PI que demonstram autenticação, divisão de camadas e sua contribuição pessoal.
