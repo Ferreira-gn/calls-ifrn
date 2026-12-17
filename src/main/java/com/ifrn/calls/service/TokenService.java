@@ -4,6 +4,7 @@ import com.ifrn.calls.config.JwtProperties;
 import com.ifrn.calls.model.Usuario;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
@@ -29,6 +30,7 @@ public class TokenService {
                 .subject(usuario.getEmail())
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.expirationSeconds(), ChronoUnit.SECONDS))
+                .id(UUID.randomUUID().toString())
                 .claim("role", usuario.getTipo().name())
                 .build();
         return jwtEncoder.encode(JwtEncoderParameters.from(

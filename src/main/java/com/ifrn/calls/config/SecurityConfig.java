@@ -2,6 +2,7 @@ package com.ifrn.calls.config;
 
 import com.ifrn.calls.model.Usuario;
 import com.ifrn.calls.service.UsuarioDetailsService;
+import com.ifrn.calls.service.RevokedTokenService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import jakarta.servlet.DispatcherType;
 import java.nio.charset.StandardCharsets;
@@ -201,7 +202,7 @@ public class SecurityConfig {
   }
 
   @Bean
-  public JwtDecoder jwtDecoder(SecretKey key) {
+  public JwtDecoder jwtDecoder(SecretKey key, RevokedTokenService revokedTokens) {
     NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
       .macAlgorithm(MacAlgorithm.HS256)
       .build();
@@ -214,7 +215,8 @@ public class SecurityConfig {
         return result;
       }
       return jwt.getAudience().contains("calls-ifrn-api") &&
-        jwt.getClaimAsString("role") != null
+        jwt.getClaimAsString("role") != null &&
+        !revokedTokens.isRevoked(jwt.getTokenValue())
         ? OAuth2TokenValidatorResult.success()
         : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));
     });
